@@ -1,0 +1,531 @@
+{
+  "name": "eduCAT - Triagem de solicitações com Gemini",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "educat/solicitacoes",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "0d37c2f7-1e94-4d77-9270-f2d2c5ca3001",
+      "name": "Receber solicitação",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1160,
+        120
+      ],
+      "webhookId": "893beee9-0d13-4d85-a7cf-830178e08001",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $json.body ?? $json;\nconst obrigatorios = [\"id_solicitacao\", \"cliente\", \"mensagem\", \"email_solicitante\"];\nconst ausentes = obrigatorios.filter((campo) => {\n  const valor = body[campo];\n  return typeof valor !== \"string\" || valor.trim() === \"\";\n});\n\nif (ausentes.length > 0) {\n  throw new Error(`Payload inválido. Campos ausentes ou vazios: ${ausentes.join(\", \")}`);\n}\n\nconst email = body.email_solicitante.trim().toLowerCase();\nif (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {\n  throw new Error(\"email_solicitante possui formato inválido\");\n}\n\nreturn [{\n  json: {\n    id_solicitacao: body.id_solicitacao.trim(),\n    cliente: body.cliente.trim(),\n    mensagem: body.mensagem.trim(),\n    email_solicitante: email,\n    recebido_em: new Date().toISOString(),\n  },\n}];"
+      },
+      "id": "d3981d2e-4510-47d2-9aa1-c302810a3002",
+      "name": "Validar solicitação",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -940,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.MOCK_API_BASE_URL + '/api/idempotencia/reservar' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Destination-Token",
+              "value": "={{ $env.DESTINATION_TOKEN }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify({ id_solicitacao: $json.id_solicitacao }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "d3981d2e-4510-47d2-9aa1-c302810a3003",
+      "name": "Reservar idempotência",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -720,
+        120
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b2854543-44ff-4ab8-b0d4-a519642d3004",
+              "leftValue": "={{ $json.nova }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d3981d2e-4510-47d2-9aa1-c302810a3004",
+      "name": "É uma nova solicitação?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -500,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.MOCK_API_BASE_URL + '/api/instituicoes?page=1&limit=3' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.EXTERNAL_API_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "d3981d2e-4510-47d2-9aa1-c302810a3005",
+      "name": "Instituições - página 1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -260,
+        20
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.MOCK_API_BASE_URL + '/api/instituicoes?page=2&limit=3' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "={{ $env.EXTERNAL_API_KEY }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "d3981d2e-4510-47d2-9aa1-c302810a3006",
+      "name": "Instituições - página 2",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -260,
+        220
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "append",
+        "options": {}
+      },
+      "id": "d3981d2e-4510-47d2-9aa1-c302810a3007",
+      "name": "Juntar páginas",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -20,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const paginas = $input.all().map((item) => item.json);\nconst registrosBrutos = paginas.flatMap((pagina) =>\n  Array.isArray(pagina.data) ? pagina.data : []\n);\n\nconst ids = new Set();\nconst registrosTratados = [];\n\nfor (const item of registrosBrutos) {\n  if (!item || typeof item !== \"object\" || Array.isArray(item)) continue;\n\n  const id = (typeof item.id === \"string\" || typeof item.id === \"number\")\n    ? String(item.id).trim()\n    : \"\";\n\n  if (!id || ids.has(id)) continue;\n  ids.add(id);\n\n  const nomeBruto = item.nome ?? item.nome_fantasia ?? item.name;\n  const nome = typeof nomeBruto === \"string\" && nomeBruto.trim()\n    ? nomeBruto.trim()\n    : \"Não informado\";\n\n  const email = typeof item.email === \"string\" && item.email.trim()\n    ? item.email.trim().toLowerCase()\n    : null;\n\n  const produto = typeof item.produto === \"string\" && item.produto.trim()\n    ? item.produto.trim()\n    : null;\n\n  registrosTratados.push({\n    id,\n    nome,\n    email,\n    produto,\n    ativo: typeof item.ativo === \"boolean\" ? item.ativo : true,\n  });\n}\n\nreturn [{\n  json: {\n    registros_tratados: registrosTratados,\n    total_registros: registrosTratados.length,\n    paginas_consultadas: paginas.length,\n  },\n}];"
+      },
+      "id": "d3981d2e-4510-47d2-9aa1-c302810a3008",
+      "name": "Tratar dados paginados",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        200,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://generativelanguage.googleapis.com/v1beta/models/' + ($env.GEMINI_MODEL || 'gemini-2.5-flash-lite') + ':generateContent' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "x-goog-api-key",
+              "value": "={{ $env.GEMINI_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ {\n  contents: [\n    {\n      role: \"user\",\n      parts: [\n        {\n          text:\n            \"Você realiza a triagem de chamados de uma empresa de tecnologia educacional.\\n\\n\" +\n            \"Classifique a solicitação usando exclusivamente uma destas categorias:\\n\" +\n            \"- erro_de_conteudo\\n\" +\n            \"- duvida\\n\" +\n            \"- bug_plataforma\\n\" +\n            \"- outro\\n\\n\" +\n            \"Também produza um resumo objetivo em uma única frase.\\n\" +\n            \"Não invente informações.\\n\\n\" +\n            \"Mensagem recebida:\\n\" +\n            $(\"Validar solicitação\").first().json.mensagem\n        }\n      ]\n    }\n  ],\n  generationConfig: {\n    temperature: 0.2,\n    responseMimeType: \"application/json\",\n    responseSchema: {\n      type: \"OBJECT\",\n      properties: {\n        categoria: {\n          type: \"STRING\",\n          enum: [\"erro_de_conteudo\", \"duvida\", \"bug_plataforma\", \"outro\"]\n        },\n        resumo: { type: \"STRING\" }\n      },\n      required: [\"categoria\", \"resumo\"]\n    }\n  }\n} }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "d3981d2e-4510-47d2-9aa1-c302810a3009",
+      "name": "Classificar com Gemini",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        420,
+        120
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const solicitacao = $(\"Validar solicitação\").first().json;\nlet categoria = \"outro\";\nlet resumo = `Solicitação de ${solicitacao.cliente}: ${solicitacao.mensagem.slice(0, 140)}`;\nlet statusIa = \"fallback\";\n\ntry {\n  const resposta = $json;\n  if (resposta.error) {\n    throw new Error(resposta.error.message || \"Erro retornado pela API Gemini\");\n  }\n\n  const texto = resposta.candidates?.[0]?.content?.parts\n    ?.map((parte) => parte.text ?? \"\")\n    ?.join(\"\")\n    ?.trim();\n\n  if (!texto) throw new Error(\"A API Gemini não retornou texto estruturado\");\n\n  const resultado = JSON.parse(texto);\n  const categoriasValidas = [\"erro_de_conteudo\", \"duvida\", \"bug_plataforma\", \"outro\"];\n\n  if (!categoriasValidas.includes(resultado.categoria)) {\n    throw new Error(\"Categoria retornada pela IA é inválida\");\n  }\n\n  if (typeof resultado.resumo !== \"string\" || resultado.resumo.trim() === \"\") {\n    throw new Error(\"Resumo retornado pela IA é inválido\");\n  }\n\n  categoria = resultado.categoria;\n  resumo = resultado.resumo.trim();\n  statusIa = \"validado\";\n} catch (erro) {\n  statusIa = `fallback: ${erro.message}`;\n}\n\nreturn [{ json: { categoria, resumo, status_ia: statusIa } }];"
+      },
+      "id": "d3981d2e-4510-47d2-9aa1-c302810a3010",
+      "name": "Validar resposta da IA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        640,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const solicitacao = $(\"Validar solicitação\").first().json;\nconst integracao = $(\"Tratar dados paginados\").first().json;\nconst triagem = $json;\n\nconst normalizar = (texto) => String(texto ?? \"\")\n  .normalize(\"NFD\")\n  .replace(/[\\u0300-\\u036f]/g, \"\")\n  .toLowerCase()\n  .trim();\n\nconst clienteNormalizado = normalizar(solicitacao.cliente);\nconst instituicao = integracao.registros_tratados.find((registro) => {\n  const nome = normalizar(registro.nome);\n  return nome === clienteNormalizado\n    || nome.includes(clienteNormalizado)\n    || clienteNormalizado.includes(nome);\n}) ?? null;\n\nconst filas = {\n  erro_de_conteudo: \"conteudo_avaliacoes\",\n  duvida: \"atendimento_n1\",\n  bug_plataforma: \"suporte_tecnico\",\n  outro: \"triagem_manual\",\n};\n\nreturn [{\n  json: {\n    id_solicitacao: solicitacao.id_solicitacao,\n    cliente: solicitacao.cliente,\n    email_solicitante: solicitacao.email_solicitante,\n    mensagem_original: solicitacao.mensagem,\n    triagem: {\n      categoria: triagem.categoria,\n      resumo: triagem.resumo,\n      status_ia: triagem.status_ia,\n    },\n    enriquecimento: {\n      instituicao_encontrada: instituicao,\n      registros_validos_consultados: integracao.total_registros,\n      paginas_consultadas: integracao.paginas_consultadas,\n    },\n    fila_destino: filas[triagem.categoria] ?? \"triagem_manual\",\n    processado_em: new Date().toISOString(),\n  },\n}];"
+      },
+      "id": "d3981d2e-4510-47d2-9aa1-c302810a3011",
+      "name": "Montar payload final",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        860,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.DESTINATION_WEBHOOK_URL }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Destination-Token",
+              "value": "={{ $env.DESTINATION_TOKEN }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "contentType": "raw",
+        "rawContentType": "application/json",
+        "body": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "d3981d2e-4510-47d2-9aa1-c302810a3012",
+      "name": "Encaminhar para destino",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1080,
+        120
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "jsCode": "const payloadFinal = $(\"Montar payload final\").first().json;\nconst destino = $json;\n\nreturn [{\n  json: {\n    sucesso: destino.salvo === true,\n    id_solicitacao: payloadFinal.id_solicitacao,\n    protocolo_destino: destino.protocolo_destino ?? null,\n    resultado: payloadFinal,\n  },\n}];"
+      },
+      "id": "d3981d2e-4510-47d2-9aa1-c302810a3013",
+      "name": "Preparar resposta final",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1300,
+        120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const solicitacao = $(\"Validar solicitação\").first().json;\nreturn [{\n  json: {\n    sucesso: true,\n    duplicado: true,\n    id_solicitacao: solicitacao.id_solicitacao,\n    mensagem: \"Solicitação já recebida anteriormente; nenhum novo processamento foi executado.\",\n  },\n}];"
+      },
+      "id": "d3981d2e-4510-47d2-9aa1-c302810a3015",
+      "name": "Preparar resposta duplicada",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -260,
+        380
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "9a949715-2422-413f-8da4-22f9db9a66a8",
+      "name": "Executar manualmente",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1160,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cenarios = [\n  {\n    \"nome\": \"erro_de_conteudo\",\n    \"cliente\": \"Instituição Exemplo\",\n    \"email_solicitante\": \"coordenacao@exemplo.edu.br\",\n    \"mensagens\": [\n      \"Na avaliação de matemática do 8º ano, as questões 7 e 8 aparecem com o mesmo enunciado.\",\n      \"O gabarito da atividade de química indica uma resposta diferente da resolução apresentada.\",\n      \"A prova de história está com uma questão sem a imagem necessária para responder.\",\n      \"Uma questão de português aparece duas vezes na mesma lista de exercícios.\",\n      \"A questão 15 do simulado de física está sem as alternativas de resposta.\",\n      \"O texto da atividade de geografia está cortado no final da página.\"\n    ]\n  },\n  {\n    \"nome\": \"bug_plataforma\",\n    \"cliente\": \"Colégio Horizonte\",\n    \"email_solicitante\": \"tecnologia@colegiohorizonte.edu.br\",\n    \"mensagens\": [\n      \"Ao finalizar a prova, a tela fica carregando e os alunos não conseguem enviar as respostas.\",\n      \"Alguns professores fazem login, mas são direcionados novamente para a tela inicial.\",\n      \"O relatório de notas é baixado, porém o arquivo aparece em branco.\",\n      \"Ao salvar as notas da turma, o sistema apresenta erro e não conclui a operação.\",\n      \"O filtro por turma não está mostrando os alunos cadastrados.\",\n      \"Durante a avaliação, o cronômetro de alguns alunos volta para o tempo inicial.\"\n    ]\n  },\n  {\n    \"nome\": \"duvida\",\n    \"cliente\": \"Rede Saber\",\n    \"email_solicitante\": \"atendimento@redesaber.edu.br\",\n    \"mensagens\": [\n      \"Como faço para importar uma lista de alunos e vinculá-los às turmas?\",\n      \"É possível reabrir uma avaliação para um aluno que teve problema de conexão?\",\n      \"Onde posso alterar a data limite de uma prova que já foi publicada?\",\n      \"Como faço para exportar o resultado da turma em formato de planilha?\",\n      \"É possível liberar para o professor apenas as turmas pelas quais ele é responsável?\",\n      \"Como adiciono novas questões em uma avaliação que já foi criada?\"\n    ]\n  },\n  {\n    \"nome\": \"outro\",\n    \"cliente\": \"Instituição Exemplo\",\n    \"email_solicitante\": \"coordenacao@exemplo.edu.br\",\n    \"mensagens\": [\n      \"Gostaria de atualizar os contatos responsáveis pelo contrato.\",\n      \"Precisamos agendar uma apresentação da plataforma para a nova equipe pedagógica.\",\n      \"Solicito um relatório com a quantidade de usuários ativos neste semestre.\",\n      \"A escola abriu uma nova unidade e gostaria de incluí-la no cadastro.\",\n      \"Precisamos alterar o contato responsável pelo setor financeiro.\",\n      \"Gostaria de confirmar os horários de atendimento durante o período de provas.\"\n    ]\n  }\n];\n\nconst cenario = cenarios[Math.floor(Math.random() * cenarios.length)];\nconst mensagem = cenario.mensagens[Math.floor(Math.random() * cenario.mensagens.length)];\nconst sufixo = Math.random().toString(36).slice(2, 8).toUpperCase();\nconst idSolicitacao = `SOL-MANUAL-${Date.now()}-${sufixo}`;\n\nreturn [{\n  json: {\n    id_solicitacao: idSolicitacao,\n    cliente: cenario.cliente,\n    mensagem,\n    email_solicitante: cenario.email_solicitante,\n    cenario_teste: cenario.nome,\n  },\n}];"
+      },
+      "id": "492184a5-06b8-4725-b6f5-48fa69e05c1f",
+      "name": "Gerar solicitação de teste",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -940,
+        -120
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Receber solicitação": {
+      "main": [
+        [
+          {
+            "node": "Validar solicitação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar solicitação": {
+      "main": [
+        [
+          {
+            "node": "Reservar idempotência",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reservar idempotência": {
+      "main": [
+        [
+          {
+            "node": "É uma nova solicitação?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "É uma nova solicitação?": {
+      "main": [
+        [
+          {
+            "node": "Instituições - página 1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Instituições - página 2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar resposta duplicada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Instituições - página 1": {
+      "main": [
+        [
+          {
+            "node": "Juntar páginas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Instituições - página 2": {
+      "main": [
+        [
+          {
+            "node": "Juntar páginas",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Juntar páginas": {
+      "main": [
+        [
+          {
+            "node": "Tratar dados paginados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tratar dados paginados": {
+      "main": [
+        [
+          {
+            "node": "Classificar com Gemini",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar resposta da IA": {
+      "main": [
+        [
+          {
+            "node": "Montar payload final",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar payload final": {
+      "main": [
+        [
+          {
+            "node": "Encaminhar para destino",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Encaminhar para destino": {
+      "main": [
+        [
+          {
+            "node": "Preparar resposta final",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar resposta final": {
+      "main": [
+        []
+      ]
+    },
+    "Preparar resposta duplicada": {
+      "main": [
+        []
+      ]
+    },
+    "Classificar com Gemini": {
+      "main": [
+        [
+          {
+            "node": "Validar resposta da IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Executar manualmente": {
+      "main": [
+        [
+          {
+            "node": "Gerar solicitação de teste",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gerar solicitação de teste": {
+      "main": [
+        [
+          {
+            "node": "Validar solicitação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "saveExecutionProgress": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all"
+  },
+  "versionId": "f8c8d4dd-b67c-436c-8cee-86695bb20ec8",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "tags": []
+}

@@ -1,0 +1,6 @@
+{
+  "id_solicitacao": "SOL-EXEMPLO-001",
+  "cliente": "Instituição Exemplo",
+  "mensagem": "A questão 15 do simulado de física está sem as alternativas de resposta.",
+  "email_solicitante": "coordenacao@exemplo.edu.br"
+}

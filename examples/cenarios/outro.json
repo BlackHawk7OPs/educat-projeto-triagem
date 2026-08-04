@@ -1,0 +1,13 @@
+{
+  "id_solicitacao": "SUBSTITUIDO_AUTOMATICAMENTE",
+  "cliente": "Instituição Exemplo",
+  "email_solicitante": "coordenacao@exemplo.edu.br",
+  "mensagens": [
+    "Gostaria de atualizar os contatos responsáveis pelo contrato.",
+    "Precisamos agendar uma apresentação da plataforma para a nova equipe pedagógica.",
+    "Solicito um relatório com a quantidade de usuários ativos neste semestre.",
+    "A escola abriu uma nova unidade e gostaria de incluí-la no cadastro.",
+    "Precisamos alterar o contato responsável pelo setor financeiro.",
+    "Gostaria de confirmar os horários de atendimento durante o período de provas."
+  ]
+}

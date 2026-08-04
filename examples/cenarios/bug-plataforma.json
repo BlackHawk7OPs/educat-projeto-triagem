@@ -1,0 +1,13 @@
+{
+  "id_solicitacao": "SUBSTITUIDO_AUTOMATICAMENTE",
+  "cliente": "Colégio Horizonte",
+  "email_solicitante": "tecnologia@colegiohorizonte.edu.br",
+  "mensagens": [
+    "Ao finalizar a prova, a tela fica carregando e os alunos não conseguem enviar as respostas.",
+    "Alguns professores fazem login, mas são direcionados novamente para a tela inicial.",
+    "O relatório de notas é baixado, porém o arquivo aparece em branco.",
+    "Ao salvar as notas da turma, o sistema apresenta erro e não conclui a operação.",
+    "O filtro por turma não está mostrando os alunos cadastrados.",
+    "Durante a avaliação, o cronômetro de alguns alunos volta para o tempo inicial."
+  ]
+}

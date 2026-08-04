@@ -1,0 +1,23 @@
+{
+  "id_solicitacao": "SOL-EXEMPLO-001",
+  "cliente": "Instituição Exemplo",
+  "email_solicitante": "coordenacao@exemplo.edu.br",
+  "mensagem_original": "A questão 15 do simulado de física está sem as alternativas de resposta.",
+  "triagem": {
+    "categoria": "erro_de_conteudo",
+    "resumo": "A questão 15 do simulado de física não apresenta as alternativas de resposta.",
+    "status_ia": "validado"
+  },
+  "enriquecimento": {
+    "instituicao_encontrada": {
+      "id": "INST-102",
+      "nome": "Instituição Exemplo",
+      "email": "coordenacao@exemplo.edu.br",
+      "produto": "Banco de Questões",
+      "ativo": true
+    },
+    "registros_validos_consultados": 3,
+    "paginas_consultadas": 2
+  },
+  "fila_destino": "conteudo_avaliacoes"
+}

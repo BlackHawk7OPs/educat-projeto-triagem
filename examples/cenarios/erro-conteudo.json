@@ -1,0 +1,13 @@
+{
+  "id_solicitacao": "SUBSTITUIDO_AUTOMATICAMENTE",
+  "cliente": "Instituição Exemplo",
+  "email_solicitante": "coordenacao@exemplo.edu.br",
+  "mensagens": [
+    "Na avaliação de matemática do 8º ano, as questões 7 e 8 aparecem com o mesmo enunciado.",
+    "O gabarito da atividade de química indica uma resposta diferente da resolução apresentada.",
+    "A prova de história está com uma questão sem a imagem necessária para responder.",
+    "Uma questão de português aparece duas vezes na mesma lista de exercícios.",
+    "A questão 15 do simulado de física está sem as alternativas de resposta.",
+    "O texto da atividade de geografia está cortado no final da página."
+  ]
+}

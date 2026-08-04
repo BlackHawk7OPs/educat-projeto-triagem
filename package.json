@@ -1,0 +1,19 @@
+{
+  "name": "educat-projeto-triagem",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Triagem de solicitações educacionais com n8n, API paginada, Gemini e JavaScript.",
+  "scripts": {
+    "test": "node --test",
+    "check": "node --check src/integracao/tratarRegistros.js && node --check mock-api/server.js && node --check scripts/enviar-webhook.mjs",
+    "verify": "npm test && npm run check && node scripts/verificar-workflow.mjs",
+    "webhook": "node scripts/enviar-webhook.mjs",
+    "webhook:varios": "node scripts/enviar-webhook.mjs --quantidade 3 --cenario aleatorio",
+    "webhook:duplicidade": "node scripts/enviar-webhook.mjs --duplicidade --cenario aleatorio",
+    "webhook:conteudo": "node scripts/enviar-webhook.mjs --cenario erro-conteudo",
+    "webhook:bug": "node scripts/enviar-webhook.mjs --cenario bug-plataforma",
+    "webhook:duvida": "node scripts/enviar-webhook.mjs --cenario duvida",
+    "webhook:outro": "node scripts/enviar-webhook.mjs --cenario outro"
+  }
+}
